@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Survey</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#667085;--line:#dfe3ea;--acc:#1f5fbf;--acc-ink:#fff;--bar:#7fa6e6}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e8ecf2;--mute:#9aa5b5;--line:#2c3542;--acc:#5b92e5;--acc-ink:#0b1220;--bar:#3d6bb3}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.05rem;margin:0 0 10px}
+.mute{color:var(--mute);font-size:.9rem}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;cursor:pointer}
+.primary{background:var(--acc);color:var(--acc-ink);border:0;border-radius:8px;padding:10px 18px;font-weight:600;margin-top:14px}
+.primary:disabled{opacity:.5;cursor:default}
+.link{background:none;border:0;color:var(--acc);text-decoration:underline;padding:0}
+.scale{display:flex;flex-wrap:wrap;gap:6px}
+.scale button{flex:1 0 44px;padding:10px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.scale button.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.likert button{flex:1 0 110px;font-size:.85rem;padding:10px 4px}
+.ends{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mute);margin-top:4px}
+.err{color:#c0392b;margin-top:10px;min-height:1.2em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.5rem}
+.row{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:.85rem}
+.row .l{width:92px;flex:none;color:var(--mute)}
+.row .t{flex:1;background:var(--bg);border-radius:4px;height:14px}
+.row .t i{display:block;height:100%;background:var(--bar);border-radius:4px}
+.row .n{width:28px;text-align:right}
+.cm{border-top:1px solid var(--line);padding:10px 0}
+.tag{display:inline-block;font-size:.75rem;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin:4px 4px 0 0;color:var(--mute)}
+pre{white-space:pre-wrap;font:inherit;margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<!-- Student gate -->
+<section id="gate" class="card">
+  <h1>Course Survey</h1>
+  <p class="mute">Anonymous. No name, email, or login is collected. Use the password your instructor gave you.</p>
+  <label for="course">Course</label>
+  <select id="course"><option value="">Select…</option><option>STAT 353</option><option>STAT 360</option><option>STAT 415</option></select>
+  <label for="pw">Survey password</label>
+  <input id="pw" type="password" autocomplete="off">
+  <button class="primary" id="enter">Continue</button>
+  <div class="err" id="gateErr"></div>
+  <p class="mute"><button class="link" id="toInstr">Instructor access</button></p>
+</section>
+
+<!-- Survey -->
+<section id="survey" hidden>
+  <div class="card"><h1 id="sTitle">Survey</h1><p class="mute">Your answers are anonymous. Please don't include your name or other identifying details in your comment.</p></div>
+  <div class="card"><h2>1. Overall, how would you rate this course?</h2>
+    <div class="scale" id="rating"></div><div class="ends"><span>0 = Poor</span><span>10 = Excellent</span></div></div>
+  <div class="card"><h2>2. I used generative AI tools (e.g., ChatGPT, Claude, Copilot) to help with this course.</h2>
+    <div class="scale likert" id="likert"></div></div>
+  <div class="card"><h2>3. What worked well, and what would you change?</h2>
+    <textarea id="comment" rows="6" maxlength="2000" placeholder="Optional, up to 2000 characters"></textarea></div>
+  <button class="primary" id="submit" disabled>Submit anonymously</button>
+  <div class="err" id="sErr"></div>
+</section>
+
+<!-- Thanks -->
+<section id="thanks" class="card" hidden><h1>Thank you!</h1><p>Your anonymous response was recorded. You can close this page.</p></section>
+
+<!-- Instructor login -->
+<section id="iLogin" class="card" hidden>
+  <h1>Instructor access</h1>
+  <label for="ipw">Instructor password</label>
+  <input id="ipw" type="password" autocomplete="off">
+  <button class="primary" id="iGo">View feedback</button>
+  <div class="err" id="iErr"></div>
+  <p class="mute"><button class="link" id="toStudent">Back to survey</button></p>
+</section>
+
+<!-- Instructor dashboard -->
+<section id="dash" hidden>
+  <div class="card">
+    <h1>Feedback</h1>
+    <label for="dCourse">Course</label>
+    <select id="dCourse"><option>All</option><option>STAT 353</option><option>STAT 360</option><option>STAT 415</option></select>
+    <button class="primary" id="refresh">Refresh</button>
+    <button class="primary" id="sum">Refresh + AI summary</button>
+    <div class="err" id="dErr"></div>
+  </div>
+  <div id="dBody"></div>
+</section>
+</main>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzUdi02CpS4uwleJXhp9Kuh_ymr9mqefpuVH2pknzwAZh7y07526fwh2O5PY1fV5YA8/exec'; // Apps Script web app URL (ends in /exec)
+const $ = id => document.getElementById(id);
+const LIK = ['Strongly disagree', 'Disagree', 'Neutral', 'Agree', 'Strongly agree'];
+let course = '', pw = '', rating = null, ai = null, ipw = '';
+
+async function api(body) {
+  const r = await fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'Request failed');
+  return j;
+}
+function show(id) { ['gate', 'survey', 'thanks', 'iLogin', 'dash'].forEach(s => $(s).hidden = s !== id); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function done(c) { try { return localStorage.getItem('survey_done_' + c) === '1'; } catch (e) { return false; } }
+
+// Scales
+for (let i = 0; i <= 10; i++) { const b = el('button', '', i); b.onclick = () => { rating = i; mark('rating', b); }; $('rating').appendChild(b); }
+LIK.forEach((t, i) => { const b = el('button', '', t); b.onclick = () => { ai = i + 1; mark('likert', b); }; $('likert').appendChild(b); });
+function mark(id, btn) { [...$(id).children].forEach(c => c.classList.toggle('on', c === btn)); $('submit').disabled = rating === null || ai === null; }
+
+// Student flow
+$('enter').onclick = async () => {
+  $('gateErr').textContent = '';
+  course = $('course').value; pw = $('pw').value;
+  if (!course || !pw) { $('gateErr').textContent = 'Choose a course and enter the password.'; return; }
+  if (done(course)) { $('gateErr').textContent = 'This browser already submitted a response for ' + course + '.'; return; }
+  $('enter').disabled = true;
+  try { await api({ action: 'check', course, password: pw }); $('sTitle').textContent = course + ' Survey'; show('survey'); }
+  catch (e) { $('gateErr').textContent = e.message; }
+  $('enter').disabled = false;
+};
+$('submit').onclick = async () => {
+  $('sErr').textContent = ''; $('submit').disabled = true;
+  try {
+    await api({ action: 'submit', course, password: pw, rating, ai, comment: $('comment').value });
+    try { localStorage.setItem('survey_done_' + course, '1'); } catch (e) {}
+    pw = ''; show('thanks');
+  } catch (e) { $('sErr').textContent = e.message; $('submit').disabled = false; }
+};
+$('toInstr').onclick = () => show('iLogin');
+$('toStudent').onclick = () => show('gate');
+
+// Instructor flow
+async function load(summarize) {
+  $('dErr').textContent = ''; $('dBody').replaceChildren(el('p', 'mute', summarize ? 'Loading and summarizing…' : 'Loading…'));
+  try { const j = await api({ action: 'report', password: ipw, course: $('dCourse').value, summarize }); render(j.data); }
+  catch (e) { $('dErr').textContent = e.message; $('dBody').replaceChildren(); }
+}
+$('iGo').onclick = async () => {
+  $('iErr').textContent = ''; ipw = $('ipw').value;
+  try { await api({ action: 'report', password: ipw, course: 'All' }); show('dash'); load(false); }
+  catch (e) { $('iErr').textContent = e.message; }
+};
+$('refresh').onclick = () => load(false);
+$('sum').onclick = () => load(true);
+$('dCourse').onchange = () => load(false);
+
+function bars(labels, vals) {
+  const box = el('div'), max = Math.max(1, ...vals);
+  labels.forEach((l, i) => {
+    const r = el('div', 'row'), t = el('div', 't'), f = el('i');
+    f.style.width = (vals[i] / max * 100) + '%'; t.appendChild(f);
+    r.append(el('span', 'l', l), t, el('span', 'n', vals[i])); box.appendChild(r);
+  });
+  return box;
+}
+function card(title, ...kids) { const c = el('div', 'card'); if (title) c.appendChild(el('h2', '', title)); c.append(...kids); return c; }
+function render(d) {
+  const b = $('dBody'); b.replaceChildren();
+  const s = el('div', 'stats');
+  [['Responses', d.n], ['Mean rating', d.meanRating == null ? '–' : d.meanRating.toFixed(1)], ['Mean AI use', d.meanAI == null ? '–' : d.meanAI.toFixed(1) + ' / 5']]
+    .forEach(([k, v]) => { const x = el('div', 'stat'); x.append(el('b', '', v), el('span', 'mute', k)); s.appendChild(x); });
+  b.appendChild(card('', s));
+  if (!d.n) return;
+  b.appendChild(card('Overall rating (0–10)', bars([...Array(11).keys()].map(String), d.ratingDist)));
+  b.appendChild(card('AI use', bars(LIK, d.aiDist)));
+  if (d.hidden || d.comments == null) { b.appendChild(card('', el('p', 'mute', 'Comments and AI summary appear once at least ' + d.minN + ' responses are in, to protect anonymity.'))); return; }
+  const sk = Object.keys(d.sentiment), tk = Object.keys(d.themes).sort((a, z) => d.themes[z] - d.themes[a]);
+  if (sk.length) b.appendChild(card('Sentiment of comments', bars(sk, sk.map(k => d.sentiment[k]))));
+  if (tk.length) b.appendChild(card('Themes', bars(tk, tk.map(k => d.themes[k]))));
+  if (d.summary) b.appendChild(card('AI summary', el('pre', '', d.summary)));
+  const list = card('Comments (' + d.comments.length + ', shuffled)');
+  d.comments.forEach(c => {
+    const x = el('div', 'cm'); x.appendChild(el('div', '', c.text));
+    if (d.course === 'All') x.appendChild(el('span', 'tag', c.course));
+    if (c.sentiment) x.appendChild(el('span', 'tag', c.sentiment));
+    c.themes.forEach(t => x.appendChild(el('span', 'tag', t)));
+    list.appendChild(x);
+  });
+  b.appendChild(list);
+}
+</script>
+</body>
+</html>
